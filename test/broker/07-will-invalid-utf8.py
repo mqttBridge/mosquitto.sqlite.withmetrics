@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-# Test whether a PUBLISH to a topic with an invalid UTF-8 topic fails
+# Test whether a will topic with invalid UTF-8 fails
 
 import time
 import inspect, os, sys
