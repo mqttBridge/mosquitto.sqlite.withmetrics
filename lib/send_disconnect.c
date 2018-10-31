@@ -32,11 +32,10 @@ Contributors:
 #include "send_mosq.h"
 
 
-int send__disconnect(struct mosquitto *mosq)
+int send__disconnect(struct mosquitto *mosq, const struct mqtt5__property *properties)
 {
 	struct mosquitto__packet *packet = NULL;
 	int rc;
-	struct mqtt5__property *properties = NULL;
 	int proplen, varbytes;
 
 	assert(mosq);
