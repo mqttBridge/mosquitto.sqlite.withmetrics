@@ -18,7 +18,7 @@ rc = 1
 mid = 530
 keepalive = 60
 connect_packet = mosq_test.gen_connect(
-    "persitent-subscription-test", keepalive=keepalive, clean_session=False,
+    "persistent-subscription-test", keepalive=keepalive, clean_session=False,
 )
 connack_packet = mosq_test.gen_connack(rc=0)
 connack_packet2 = mosq_test.gen_connack(rc=0, flags=1)  # session present
