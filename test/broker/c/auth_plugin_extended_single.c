@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <mosquitto.h>
@@ -35,8 +36,10 @@ int mosquitto_auth_acl_check(void *user_data, int access, struct mosquitto *clie
 }
 
 
-int mosquitto_auth_start(void *user_data, struct mosquitto *client, const char *method, const void *data, int data_len)
+int mosquitto_auth_start(void *user_data, struct mosquitto *client, const char *method, const void *data, uint16_t data_len, void **data_out, uint16_t *data_out_len)
 {
+	int i;
+
 	if(!strcmp(method, "error")){
 		return MOSQ_ERR_INVAL;
 	}else if(!strcmp(method, "non-matching")){
@@ -50,6 +53,21 @@ int mosquitto_auth_start(void *user_data, struct mosquitto *client, const char *
 		}
 	}else if(!strcmp(method, "change")){
 		return mosquitto_set_username(client, "new_username");
+	}else if(!strcmp(method, "mirror")){
+		if(data_len > 0){
+			*data_out = malloc(data_len);
+			if(!(*data_out)){
+				return MOSQ_ERR_NOMEM;
+			}
+			for(i=0; i<data_len; i++){
+				((uint8_t *)(*data_out))[i] = ((uint8_t *)data)[data_len-i-1];
+			}
+			*data_out_len = data_len;
+
+			return MOSQ_ERR_SUCCESS;
+		}else{
+			return MOSQ_ERR_INVAL;
+		}
 	}
 	return MOSQ_ERR_NOT_SUPPORTED;
 }
