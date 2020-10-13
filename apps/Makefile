@@ -17,8 +17,7 @@ reallyclean :
 	set -e; for d in ${DIRS}; do $(MAKE) -C $${d} $@; done
 
 check : test
-
-test : mosquitto
+test :
 	set -e; for d in ${DIRS}; do $(MAKE) -C $${d} $@; done
 
 install :
