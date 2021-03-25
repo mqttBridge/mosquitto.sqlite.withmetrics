@@ -1,9 +1,6 @@
 DIRS= \
-		auth-by-ip \
-		connection-state \
 		dynamic-security \
-		message-timestamp \
-		payload-modification
+		examples
 
 .PHONY : all binary check clean reallyclean test install uninstall
 
