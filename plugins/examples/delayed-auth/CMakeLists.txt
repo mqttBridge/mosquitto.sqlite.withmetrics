@@ -13,7 +13,7 @@ target_include_directories(${PLUGIN_NAME} PRIVATE
 
 if(WITH_BUNDLED_DEPS)
 	target_include_directories(${PLUGIN_NAME} PRIVATE
-		"${${PLUGIN_NAME}}/deps"
+		"${mosquitto_SOURCE_DIR}/deps"
 	)
 endif()
 
