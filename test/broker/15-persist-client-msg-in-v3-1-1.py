@@ -24,11 +24,18 @@ qos = 2
 connect_packet = mosq_test.gen_connect(client_id, proto_ver=proto_ver, clean_session=False)
 connack_packet1 = mosq_test.gen_connack(rc=0, proto_ver=proto_ver)
 connack_packet2 = mosq_test.gen_connack(rc=0, flags=1, proto_ver=proto_ver)
+
 mid = 1
-publish_packet = mosq_test.gen_publish(topic=topic, qos=qos, payload="message", mid=mid, proto_ver=proto_ver)
-pubrec_packet = mosq_test.gen_pubrec(mid=mid, proto_ver=proto_ver)
-pubrel_packet = mosq_test.gen_pubrel(mid=mid, proto_ver=proto_ver)
-pubcomp_packet = mosq_test.gen_pubcomp(mid=mid, proto_ver=proto_ver)
+publish1_packet = mosq_test.gen_publish(topic=topic, qos=qos, payload="message1", mid=mid, proto_ver=proto_ver)
+pubrec1_packet = mosq_test.gen_pubrec(mid=mid, proto_ver=proto_ver)
+pubrel1_packet = mosq_test.gen_pubrel(mid=mid, proto_ver=proto_ver)
+pubcomp1_packet = mosq_test.gen_pubcomp(mid=mid, proto_ver=proto_ver)
+
+mid = 2
+publish2_packet = mosq_test.gen_publish(topic=topic, qos=qos, payload="message2", mid=mid, proto_ver=proto_ver)
+pubrec2_packet = mosq_test.gen_pubrec(mid=mid, proto_ver=proto_ver)
+pubrel2_packet = mosq_test.gen_pubrel(mid=mid, proto_ver=proto_ver)
+pubcomp2_packet = mosq_test.gen_pubcomp(mid=mid, proto_ver=proto_ver)
 
 connect_packet_helper = mosq_test.gen_connect(helper_id, proto_ver=proto_ver, clean_session=True)
 subscribe_packet = mosq_test.gen_subscribe(mid, topic, qos=qos, proto_ver=proto_ver)
@@ -39,8 +46,9 @@ broker = mosq_test.start_broker(filename=os.path.basename(__file__), use_conf=Tr
 con = None
 try:
     # Connect client, start flow, disconnect
-    sock = mosq_test.do_client_connect(connect_packet, connack_packet1, timeout=5, port=port)
-    mosq_test.do_send_receive(sock, publish_packet, pubrec_packet, "pubrec send")
+    sock = mosq_test.do_client_connect(connect_packet, connack_packet1, timeout=5, port=port, connack_error="connack 1")
+    mosq_test.do_send_receive(sock, publish1_packet, pubrec1_packet, "pubrec1 send")
+    mosq_test.do_send_receive(sock, publish2_packet, pubrec2_packet, "pubrec2 send")
     sock.close()
 
     # Kill broker
@@ -51,15 +59,21 @@ try:
     broker = mosq_test.start_broker(filename=os.path.basename(__file__), use_conf=True, port=port)
 
     # Connect helper and subscribe
-    helper = mosq_test.do_client_connect(connect_packet_helper, connack_packet1, timeout=5, port=port)
+    helper = mosq_test.do_client_connect(connect_packet_helper, connack_packet1, timeout=5, port=port, connack_error="helper connack")
     mosq_test.do_send_receive(helper, subscribe_packet, suback_packet, "suback helper")
 
     # Complete the flow
-    sock = mosq_test.do_client_connect(connect_packet, connack_packet2, timeout=5, port=port)
-    mosq_test.do_send_receive(sock, pubrel_packet, pubcomp_packet, "pubrel send")
+    sock = mosq_test.do_client_connect(connect_packet, connack_packet2, timeout=5, port=port, connack_error="connack 2")
+    mosq_test.do_send_receive(sock, pubrel1_packet, pubcomp1_packet, "pubrel1 send")
+    mosq_test.do_send_receive(sock, pubrel2_packet, pubcomp2_packet, "pubrel2 send")
 
-    mosq_test.do_receive_send(helper, publish_packet, pubrec_packet, "pubrec receive")
-    mosq_test.do_receive_send(helper, pubrel_packet, pubcomp_packet, "pubcomp receive")
+    mosq_test.expect_packet(helper, "publish1 receive", publish1_packet)
+    mosq_test.expect_packet(helper, "publish2 receive", publish2_packet)
+    helper.send(pubrec1_packet)
+    mosq_test.do_receive_send(helper, pubrel1_packet, pubcomp1_packet, "pubcomp1 receive")
+
+    helper.send(pubrec2_packet)
+    mosq_test.do_receive_send(helper, pubrel2_packet, pubcomp2_packet, "pubcomp2 receive")
 
     rc = 0
 finally:
