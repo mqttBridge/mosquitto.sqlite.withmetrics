@@ -10,7 +10,7 @@ if [ "$PGID" = "" ]; then
 	PGID="mosquitto"
 fi
 if [ "$user" = '0' ]; then
-	[ -d "/mosquitto" ] && chown -R ${PUID}:${PGID} /mosquitto || true
+	[ -d "/mosquitto/data" ] && chown -R ${PUID}:${PGID} /mosquitto/data || true
 fi
 
 exec "$@"
