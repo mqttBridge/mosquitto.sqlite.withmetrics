@@ -39,7 +39,7 @@ int broker_acl_file__init(void)
 			if(db.config->listeners[i].security_options->acl_data.acl_file){
 				rc = acl_file__parse(&db.config->listeners[i].security_options->acl_data);
 				if(rc){
-					log__printf(NULL, MOSQ_LOG_ERR, "Error opening acl file \"%s\".", db.config->listeners[i].security_options->acl_file);
+					log__printf(NULL, MOSQ_LOG_ERR, "Error opening acl file \"%s\".", db.config->listeners[i].security_options->acl_data.acl_file);
 					return rc;
 				}
 				if(db.config->listeners[i].security_options->plugin_count == 0){
@@ -78,9 +78,6 @@ void broker_acl_file__cleanup(void)
 						MOSQ_EVT_ACL_CHECK, acl_file__check, NULL);
 
 				acl_file__cleanup(&db.config->listeners[i].security_options->acl_data);
-				mosquitto_FREE(db.config->listeners[i].security_options->pid->plugin_name);
-				mosquitto_FREE(db.config->listeners[i].security_options->pid->config.security_options);
-				mosquitto_FREE(db.config->listeners[i].security_options->pid);
 			}
 		}
 	}else{
@@ -89,9 +86,6 @@ void broker_acl_file__cleanup(void)
 					MOSQ_EVT_ACL_CHECK, acl_file__check, NULL);
 
 			acl_file__cleanup(&db.config->security_options.acl_data);
-			mosquitto_FREE(db.config->security_options.pid->plugin_name);
-			mosquitto_FREE(db.config->security_options.pid->config.security_options);
-			mosquitto_FREE(db.config->security_options.pid);
 		}
 	}
 }
