@@ -32,6 +32,87 @@ Contributors:
 #include "utlist.h"
 #include "lib_load.h"
 
+void plugin__packet_prepare(struct mosquitto *context, struct mosquitto_evt_packet *event_data,
+		uint8_t command, const uint8_t *payload, uint32_t length, bool outgoing)
+{
+	struct mosquitto__client_msg *client_msg;
+	uint32_t offset = 0;
+	uint8_t type = command & 0xF0;
+
+	memset(event_data, 0, sizeof(*event_data));
+	if(!db.config->security_options.plugin_callbacks.packet
+			&& (!context->listener || !context->listener->security_options->plugin_callbacks.packet)){
+		return;
+	}
+	event_data->version = MOSQ_PACKET_EVENT_VERSION;
+	event_data->client = context;
+	event_data->command = command;
+	event_data->outgoing = outgoing;
+	event_data->packet_bytes = length + 1U + mosquitto_varint_bytes(length);
+	if(type == CMD_PUBLISH && length >= 2){
+		offset = 2U + ((uint32_t)payload[0] << 8) + payload[1];
+		if(offset > length){
+			return;
+		}
+		event_data->observability = offset >= 6 && !memcmp(payload+2, "$SYS", 4)
+				&& (offset == 6 || payload[6] == '/');
+		if(((command >> 1) & 3) == 0){
+			return;
+		}
+	}else if(type != CMD_PUBACK && type != CMD_PUBREC && type != CMD_PUBREL && type != CMD_PUBCOMP){
+		return;
+	}
+	if(offset + 2U > length){
+		return;
+	}
+	event_data->packet_id = (uint16_t)(((uint16_t)payload[offset] << 8) | payload[offset+1]);
+	if(type == CMD_PUBLISH){
+		return;
+	}
+	if(length > 2){
+		event_data->reason_code = payload[2];
+	}
+	DL_FOREACH((outgoing ? context->msgs_in.inflight : context->msgs_out.inflight), client_msg){
+		if(client_msg->data.mid == event_data->packet_id){
+			event_data->matched = (type == CMD_PUBACK && client_msg->data.qos == 1
+						&& client_msg->data.state == mosq_ms_wait_for_puback)
+					|| (type == CMD_PUBREC && client_msg->data.qos == 2
+						&& client_msg->data.state == mosq_ms_wait_for_pubrec)
+					|| (type == CMD_PUBCOMP && client_msg->data.state == mosq_ms_wait_for_pubcomp);
+			event_data->observability = client_msg->base_msg->data.topic
+					&& (!strcmp(client_msg->base_msg->data.topic, "$SYS")
+						|| !strncmp(client_msg->base_msg->data.topic, "$SYS/", 5));
+			break;
+		}
+	}
+	log__printf(context, MOSQ_LOG_DEBUG,
+			"Flow packet prepared client=%s outgoing=%d command=%u mid=%u reason=%u matched=%d sys=%d",
+			context->id ? context->id : "(null)", outgoing, command,
+			event_data->packet_id, event_data->reason_code, event_data->matched, event_data->observability);
+}
+
+void plugin__handle_packet(struct mosquitto_evt_packet *event_data)
+{
+	struct mosquitto__callback *callback, *next;
+	struct mosquitto__security_options *options[2];
+
+	if(!event_data->client){
+		return;
+	}
+	options[0] = &db.config->security_options;
+	options[1] = event_data->client->listener ? event_data->client->listener->security_options : NULL;
+	for(int index=0; index<2; index++){
+		if(!options[index]){
+			continue;
+		}
+		DL_FOREACH_SAFE(options[index]->plugin_callbacks.packet, callback, next){
+			callback->cb(MOSQ_EVT_PACKET, event_data, callback->userdata);
+		}
+	}
+	log__printf(event_data->client, MOSQ_LOG_DEBUG, "Flow packet dispatched command=%u outgoing=%d result=%d",
+			event_data->command, event_data->outgoing, event_data->result);
+}
+
 
 static const char *get_event_name(enum mosquitto_plugin_event event)
 {
@@ -54,6 +135,8 @@ static const char *get_event_name(enum mosquitto_plugin_event event)
 			return "message-in";
 		case MOSQ_EVT_MESSAGE_OUT:
 			return "message-out";
+		case MOSQ_EVT_PACKET:
+			return "packet";
 		case MOSQ_EVT_TICK:
 			return "tick";
 		case MOSQ_EVT_DISCONNECT:
@@ -176,6 +259,8 @@ static struct mosquitto__callback **plugin__get_callback_base(struct mosquitto__
 			return &security_options->plugin_callbacks.persist_retain_msg_delete;
 		case MOSQ_EVT_MESSAGE_OUT:
 			return &security_options->plugin_callbacks.message_out;
+		case MOSQ_EVT_PACKET:
+			return &security_options->plugin_callbacks.packet;
 		case MOSQ_EVT_PERSIST_WILL_ADD:
 			return &security_options->plugin_callbacks.persist_will_add;
 		case MOSQ_EVT_PERSIST_WILL_DELETE:

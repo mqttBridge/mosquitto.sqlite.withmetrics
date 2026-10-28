@@ -1,3 +1,19 @@
+2.1.3 - 2026-10-28
+==================
+
+Broker:
+- Add the versioned, observational MOSQ_EVT_PACKET plugin event at MQTT packet
+  receive and completed socket-write boundaries, including libwebsockets.
+- Add client flow snapshots and pending-message lookup for queue observability.
+- Account for outgoing queue drops and message expiry per client.
+- Expose global MQTT acknowledgement and ping counters under $SYS/broker/packets.
+
+Plugins:
+- Add flow-metrics: bounded per-client MQTT packet, QoS, DUP, acknowledgement,
+  latency, connectivity and backlog snapshots under $SYS/broker/extended/v1.
+- Add standalone regression tests and deployment/metric-contract documentation.
+
+
 2.1.2 - 2026-02-09
 ==================
 

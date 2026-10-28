@@ -179,7 +179,44 @@ enum mosquitto_plugin_event {
 	MOSQ_EVT_CLIENT_OFFLINE = 28,
 	MOSQ_EVT_PERSIST_WILL_ADD = 29,
 	MOSQ_EVT_PERSIST_WILL_DELETE = 30,
+	MOSQ_EVT_PACKET = 32,
 };
+
+
+#define MOSQ_PACKET_EVENT_VERSION 1
+
+struct mosquitto_evt_packet {
+	uint32_t version;
+	struct mosquitto *client;
+	uint32_t packet_bytes;
+	uint16_t packet_id;
+	uint8_t command;
+	uint8_t reason_code;
+	bool outgoing;
+	bool matched;
+	bool observability;
+	int result;
+	void *future[4];
+};
+
+struct mosquitto_client_flow_snapshot {
+	uint32_t version;
+	uint64_t queued_messages;
+	uint64_t queued_bytes;
+	uint64_t inflight_messages;
+	uint64_t dropped_messages;
+	uint64_t expired_messages;
+	uint64_t oldest_queued_age_seconds;
+	uint64_t queue_age_unknown;
+	uint64_t outgoing_packets;
+	uint64_t outgoing_packet_bytes;
+	bool connected;
+	void *future[4];
+};
+
+mosq_EXPORT int mosquitto_client_flow_snapshot(struct mosquitto *client,
+		struct mosquitto_client_flow_snapshot *snapshot);
+mosq_EXPORT bool mosquitto_client_message_pending(struct mosquitto *client, uint16_t packet_id);
 
 /* Data for the MOSQ_EVT_RELOAD event */
 struct mosquitto_evt_reload {

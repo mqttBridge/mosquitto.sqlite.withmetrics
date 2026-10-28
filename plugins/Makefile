@@ -3,6 +3,7 @@ DIRS= \
 		dynamic-security \
 		examples \
 		password-file \
+		flow-metrics \
 		persist-sqlite \
 		sparkplug-aware
 

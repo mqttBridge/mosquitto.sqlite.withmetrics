@@ -330,6 +330,18 @@ int packet__write(struct mosquitto *mosq)
 		}
 
 		metrics__int_inc(mosq_counter_messages_sent, 1);
+#ifdef WITH_BROKER
+		{
+			struct mosquitto_evt_packet event_data;
+			uint32_t header_length = packet->packet_length - packet->remaining_length;
+			plugin__packet_prepare(mosq, &event_data, packet->command,
+					packet->payload + header_length, packet->remaining_length, true);
+			if((packet->command & 0xF0) == CMD_PUBLISH){
+				event_data.observability = packet->observability;
+			}
+			plugin__handle_packet(&event_data);
+		}
+#endif
 		if(((packet->command)&0xF6) == CMD_PUBLISH){
 #ifndef WITH_BROKER
 			callback__on_publish(mosq, packet->mid, 0, NULL);
@@ -625,8 +637,17 @@ static int packet__read_single(struct mosquitto *mosq, enum mosquitto_client_sta
 	mosq->in_packet.pos = 0;
 #ifdef WITH_BROKER
 	metrics__int_inc(mosq_counter_messages_received, 1);
-#endif
+	{
+		struct mosquitto_evt_packet event_data;
+		plugin__packet_prepare(mosq, &event_data, mosq->in_packet.command,
+				mosq->in_packet.payload, mosq->in_packet.remaining_length, false);
+		rc = handle__packet(mosq);
+		event_data.result = rc;
+		plugin__handle_packet(&event_data);
+	}
+#else
 	rc = handle__packet(mosq);
+#endif
 
 	/* Free data and reset values */
 	packet__cleanup(&mosq->in_packet);

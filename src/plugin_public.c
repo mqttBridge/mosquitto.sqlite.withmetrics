@@ -128,6 +128,65 @@ BROKER_EXPORT int mosquitto_client_keepalive(const struct mosquitto *client)
 	}
 }
 
+BROKER_EXPORT int mosquitto_client_flow_snapshot(struct mosquitto *client,
+		struct mosquitto_client_flow_snapshot *snapshot)
+{
+	struct mosquitto__client_msg *message;
+
+	if(!client || !snapshot || snapshot->version != MOSQ_PACKET_EVENT_VERSION){
+		log__printf(NULL, MOSQ_LOG_DEBUG, "Flow snapshot invalid client=%p snapshot=%p", (const void *)client, (void *)snapshot);
+		return MOSQ_ERR_INVAL;
+	}
+	memset(snapshot, 0, sizeof(*snapshot));
+	snapshot->version = MOSQ_PACKET_EVENT_VERSION;
+	snapshot->connected = net__is_connected(client) && mosquitto__get_state(client) == mosq_cs_active;
+	snapshot->dropped_messages = client->stats.messages_dropped;
+	snapshot->expired_messages = client->stats.messages_expired;
+	snapshot->outgoing_packets = client->out_packet_count > 0 ? (uint64_t)client->out_packet_count : 0;
+	snapshot->outgoing_packet_bytes = client->out_packet_bytes > 0 ? (uint64_t)client->out_packet_bytes : 0;
+	DL_FOREACH(client->msgs_out.queued, message){
+		if(message->base_msg->data.topic && !strncmp(message->base_msg->data.topic, "$SYS/", 5)){
+			continue;
+		}
+		snapshot->queued_messages++;
+		snapshot->queued_bytes += message->base_msg->data.payloadlen;
+		if(message->flow_enqueued_at == 0){
+			snapshot->queue_age_unknown++;
+		}else if(db.now_s >= message->flow_enqueued_at){
+			uint64_t age = (uint64_t)(db.now_s - message->flow_enqueued_at);
+			if(age > snapshot->oldest_queued_age_seconds){
+				snapshot->oldest_queued_age_seconds = age;
+			}
+		}
+	}
+	DL_FOREACH(client->msgs_out.inflight, message){
+		if(!message->base_msg->data.topic || strncmp(message->base_msg->data.topic, "$SYS/", 5)){
+			snapshot->inflight_messages++;
+		}
+	}
+	log__printf(client, MOSQ_LOG_DEBUG, "Flow snapshot client=%s connected=%d queued=%llu inflight=%llu dropped=%llu unknown_age=%llu",
+			client->id ? client->id : "(null)", snapshot->connected,
+			(unsigned long long)snapshot->queued_messages, (unsigned long long)snapshot->inflight_messages,
+			(unsigned long long)snapshot->dropped_messages, (unsigned long long)snapshot->queue_age_unknown);
+	return MOSQ_ERR_SUCCESS;
+}
+
+
+BROKER_EXPORT bool mosquitto_client_message_pending(struct mosquitto *client, uint16_t packet_id)
+{
+	struct mosquitto__client_msg *message;
+	if(client && packet_id){
+		DL_FOREACH(client->msgs_out.inflight, message){
+			if(message->data.mid == packet_id && message->data.qos > 0){
+				log__printf(client, MOSQ_LOG_DEBUG, "Flow pending mid=%u state=%u", packet_id, message->data.state);
+				return true;
+			}
+		}
+	}
+	log__printf(client, MOSQ_LOG_DEBUG, "Flow pending absent mid=%u client=%p", packet_id, (void *)client);
+	return false;
+}
+
 
 BROKER_EXPORT void *mosquitto_client_certificate(const struct mosquitto *client)
 {

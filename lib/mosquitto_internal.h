@@ -190,6 +190,9 @@ struct mosquitto__packet {
 	uint16_t mid;
 	uint8_t command;
 	int8_t remaining_count;
+#ifdef WITH_BROKER
+	bool observability;
+#endif
 	uint8_t payload[];
 };
 
@@ -295,6 +298,7 @@ struct client_stats {
 	uint64_t messages_received;
 	uint64_t messages_sent;
 	uint64_t messages_dropped;
+	uint64_t messages_expired;
 };
 
 struct mosquitto {

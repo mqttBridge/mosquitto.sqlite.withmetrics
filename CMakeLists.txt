@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.18)
 
-set (VERSION 2.1.2)
+set (VERSION 2.1.3)
 project(mosquitto
 	VERSION ${VERSION}
 	DESCRIPTION "Eclipse Mosquitto"
@@ -243,6 +243,9 @@ install(
 # ========================================
 # Testing
 # ========================================
+if(WITH_TESTS OR WITH_FLOW_METRICS_TESTS)
+	enable_testing()
+endif()
 if(WITH_TESTS)
 	find_package(GTest REQUIRED)
 	include(GoogleTest)

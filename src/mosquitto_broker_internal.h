@@ -185,6 +185,7 @@ struct plugin__callbacks {
 	struct mosquitto__callback *ext_auth_start;
 	struct mosquitto__callback *message_in;
 	struct mosquitto__callback *message_out;
+	struct mosquitto__callback *packet;
 	struct mosquitto__callback *psk_key;
 	struct mosquitto__callback *reload;
 	struct mosquitto__callback *subscribe;
@@ -449,6 +450,7 @@ struct mosquitto__base_msg {
 
 struct mosquitto__client_msg {
 	struct mosquitto_client_msg data;
+	time_t flow_enqueued_at;
 	struct mosquitto__client_msg *prev;
 	struct mosquitto__client_msg *next;
 	struct mosquitto__base_msg *base_msg;
@@ -864,6 +866,9 @@ void plugin__handle_disconnect(struct mosquitto *context, int reason);
 void plugin__handle_client_offline(struct mosquitto *context, int reason);
 int plugin__handle_message_in(struct mosquitto *context, struct mosquitto_base_msg *base_msg);
 int plugin__handle_message_out(struct mosquitto *context, struct mosquitto_base_msg *base_msg);
+void plugin__packet_prepare(struct mosquitto *context, struct mosquitto_evt_packet *event_data,
+		uint8_t command, const uint8_t *payload, uint32_t length, bool outgoing);
+void plugin__handle_packet(struct mosquitto_evt_packet *event_data);
 int plugin__handle_subscribe(struct mosquitto *context, struct mosquitto_subscription *sub);
 int plugin__handle_unsubscribe(struct mosquitto *context, struct mosquitto_subscription *sub);
 int plugin__handle_reload(void);

@@ -85,14 +85,14 @@ struct metric metrics[mosq_metric_max] = {
 	{ 1, 0, "$SYS/broker/publish/messages/dropped", NULL, false }, /* mosq_counter_mqtt_publish_dropped */
 	{ 1, 0, "$SYS/broker/publish/messages/received", NULL, false }, /* mosq_counter_mqtt_publish_received */
 	{ 1, 0, "$SYS/broker/publish/messages/sent", NULL, false }, /* mosq_counter_mqtt_publish_sent */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_puback_received */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_puback_sent */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pubrec_received */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pubrec_sent */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pubrel_received */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pubrel_sent */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pubcomp_received */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pubcomp_sent */
+	{ 1, 0, "$SYS/broker/packets/puback/received", NULL, false }, /* mosq_counter_mqtt_puback_received */
+	{ 1, 0, "$SYS/broker/packets/puback/sent", NULL, false }, /* mosq_counter_mqtt_puback_sent */
+	{ 1, 0, "$SYS/broker/packets/pubrec/received", NULL, false }, /* mosq_counter_mqtt_pubrec_received */
+	{ 1, 0, "$SYS/broker/packets/pubrec/sent", NULL, false }, /* mosq_counter_mqtt_pubrec_sent */
+	{ 1, 0, "$SYS/broker/packets/pubrel/received", NULL, false }, /* mosq_counter_mqtt_pubrel_received */
+	{ 1, 0, "$SYS/broker/packets/pubrel/sent", NULL, false }, /* mosq_counter_mqtt_pubrel_sent */
+	{ 1, 0, "$SYS/broker/packets/pubcomp/received", NULL, false }, /* mosq_counter_mqtt_pubcomp_received */
+	{ 1, 0, "$SYS/broker/packets/pubcomp/sent", NULL, false }, /* mosq_counter_mqtt_pubcomp_sent */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_subscribe_received */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_subscribe_sent */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_suback_received */
@@ -101,10 +101,10 @@ struct metric metrics[mosq_metric_max] = {
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_unsubscribe_sent */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_unsuback_received */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_unsuback_sent */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pingreq_received */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pingreq_sent */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pingresp_received */
-	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_pingresp_sent */
+	{ 1, 0, "$SYS/broker/packets/pingreq/received", NULL, false }, /* mosq_counter_mqtt_pingreq_received */
+	{ 1, 0, "$SYS/broker/packets/pingreq/sent", NULL, false }, /* mosq_counter_mqtt_pingreq_sent */
+	{ 1, 0, "$SYS/broker/packets/pingresp/received", NULL, false }, /* mosq_counter_mqtt_pingresp_received */
+	{ 1, 0, "$SYS/broker/packets/pingresp/sent", NULL, false }, /* mosq_counter_mqtt_pingresp_sent */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_disconnect_received */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_disconnect_sent */
 	{ 1, 0, NULL, NULL, false }, /* mosq_counter_mqtt_auth_received */

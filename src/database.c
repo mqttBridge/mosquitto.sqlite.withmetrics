@@ -435,6 +435,8 @@ static void db__fill_inflight_out_from_queue(struct mosquitto *context)
 				break;
 		}
 		if(client_msg->base_msg->data.expiry_time && db.now_real_s > client_msg->base_msg->data.expiry_time){
+			context->stats.messages_expired++;
+			log__printf(context, MOSQ_LOG_DEBUG, "Flow queued expired client=%s mid=%u", context->id, client_msg->data.mid);
 			db__message_remove_queued(context, &context->msgs_out, client_msg);
 			continue;
 		}
@@ -570,6 +572,7 @@ int db__message_insert_incoming(struct mosquitto *context, uint64_t cmsg_id, str
 	}
 	client_msg->prev = NULL;
 	client_msg->next = NULL;
+	client_msg->flow_enqueued_at = cmsg_id ? 0 : db.now_s;
 	if(cmsg_id){
 		client_msg->data.cmsg_id = cmsg_id;
 	}else{
@@ -691,6 +694,9 @@ int db__message_insert_outgoing(struct mosquitto *context, uint64_t cmsg_id, uin
 						context->id);
 			}
 			metrics__int_inc(mosq_counter_mqtt_publish_dropped, 1);
+			context->stats.messages_dropped++;
+			log__printf(context, MOSQ_LOG_DEBUG, "Flow outgoing drop client=%s connected=1 total=%llu", context->id,
+					(unsigned long long)context->stats.messages_dropped);
 			return 2;
 		}
 	}else{
@@ -704,6 +710,9 @@ int db__message_insert_outgoing(struct mosquitto *context, uint64_t cmsg_id, uin
 						"Outgoing messages are being dropped for client %s.",
 						context->id);
 			}
+			context->stats.messages_dropped++;
+			log__printf(context, MOSQ_LOG_DEBUG, "Flow outgoing drop client=%s connected=0 total=%llu", context->id,
+					(unsigned long long)context->stats.messages_dropped);
 			return 2;
 		}
 	}
@@ -721,6 +730,7 @@ int db__message_insert_outgoing(struct mosquitto *context, uint64_t cmsg_id, uin
 	}
 	client_msg->prev = NULL;
 	client_msg->next = NULL;
+	client_msg->flow_enqueued_at = cmsg_id ? 0 : db.now_s;
 	if(cmsg_id){
 		client_msg->data.cmsg_id = cmsg_id;
 	}else{
@@ -1306,6 +1316,8 @@ void db__expire_all_messages(struct mosquitto *context)
 
 	DL_FOREACH_SAFE(context->msgs_out.inflight, client_msg, tmp){
 		if(client_msg->base_msg->data.expiry_time && db.now_real_s > client_msg->base_msg->data.expiry_time){
+			context->stats.messages_expired++;
+			log__printf(context, MOSQ_LOG_DEBUG, "Flow inflight expired client=%s mid=%u", context->id, client_msg->data.mid);
 			if(client_msg->data.qos > 0){
 				util__increment_send_quota(context);
 			}
@@ -1315,6 +1327,8 @@ void db__expire_all_messages(struct mosquitto *context)
 	db__fill_inflight_out_from_queue(context);
 	DL_FOREACH_SAFE(context->msgs_out.queued, client_msg, tmp){
 		if(client_msg->base_msg->data.expiry_time && db.now_real_s > client_msg->base_msg->data.expiry_time){
+			context->stats.messages_expired++;
+			log__printf(context, MOSQ_LOG_DEBUG, "Flow queued expired client=%s mid=%u", context->id, client_msg->data.mid);
 			db__message_remove_queued(context, &context->msgs_out, client_msg);
 		}
 	}
@@ -1393,6 +1407,8 @@ static int db__message_write_inflight_out_single(struct mosquitto *context, stru
 	expiry_interval = 0;
 	if(base_msg->data.expiry_time){
 		if(db.now_real_s > base_msg->data.expiry_time){
+			context->stats.messages_expired++;
+			log__printf(context, MOSQ_LOG_DEBUG, "Flow send expired client=%s mid=%u", context->id, client_msg->data.mid);
 			if(client_msg->data.direction == mosq_md_out && client_msg->data.qos > 0){
 				util__increment_send_quota(context);
 			}

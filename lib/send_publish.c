@@ -218,6 +218,7 @@ int send__real_publish(struct mosquitto *mosq, uint16_t mid, const char *topic, 
 	mosquitto_property topic_alias_prop;
 	uint16_t topic_alias = 0;
 	mosquitto_property subscription_id_prop;
+	bool observability = topic && (!strcmp(topic, "$SYS") || !strncmp(topic, "$SYS/", 5));
 #endif
 
 #ifndef WITH_BROKER
@@ -304,6 +305,9 @@ int send__real_publish(struct mosquitto *mosq, uint16_t mid, const char *topic, 
 		return rc;
 	}
 	packet->mid = mid;
+#ifdef WITH_BROKER
+	packet->observability = observability;
+#endif
 	/* Variable header (topic string) */
 	if(topic){
 		packet__write_string(packet, topic, (uint16_t)strlen(topic));

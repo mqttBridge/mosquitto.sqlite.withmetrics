@@ -260,6 +260,16 @@ static int callback_mqtt(
 				}
 #endif
 
+				{
+					struct mosquitto_evt_packet event_data;
+					uint32_t header_length = packet->packet_length - packet->remaining_length;
+					plugin__packet_prepare(mosq, &event_data, packet->command,
+							packet->payload + header_length, packet->remaining_length, true);
+					if((packet->command & 0xF0) == CMD_PUBLISH){
+						event_data.observability = packet->observability;
+					}
+					plugin__handle_packet(&event_data);
+				}
 				packet__get_next_out(mosq);
 				mosquitto_FREE(packet);
 
@@ -341,7 +351,14 @@ static int callback_mqtt(
 #ifdef WITH_SYS_TREE
 				metrics__int_inc(mosq_counter_messages_received, 1);
 #endif
-				rc = handle__packet(mosq);
+				{
+					struct mosquitto_evt_packet event_data;
+					plugin__packet_prepare(mosq, &event_data, mosq->in_packet.command,
+							mosq->in_packet.payload, mosq->in_packet.remaining_length, false);
+					rc = handle__packet(mosq);
+					event_data.result = rc;
+					plugin__handle_packet(&event_data);
+				}
 
 				/* Free data and reset values */
 				packet__cleanup(&mosq->in_packet);

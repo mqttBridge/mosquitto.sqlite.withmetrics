@@ -10,9 +10,11 @@
 	mosquitto_client_address;
 	mosquitto_client_certificate;
 	mosquitto_client_clean_session;
+	mosquitto_client_flow_snapshot;
 	mosquitto_client_id;
 	mosquitto_client_id_hashv;
 	mosquitto_client_keepalive;
+	mosquitto_client_message_pending;
 	mosquitto_client_port;
 	mosquitto_client_protocol;
 	mosquitto_client_protocol_version;
