@@ -78,6 +78,7 @@ _mosquitto_sub_topic_check
 _mosquitto_sub_topic_check2
 _mosquitto_subscription_add
 _mosquitto_subscription_delete
+_mosquitto_time_ns
 _mosquitto_topic_matches_sub
 _mosquitto_topic_matches_sub2
 _mosquitto_topic_matches_sub_with_pattern
